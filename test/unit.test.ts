@@ -329,6 +329,10 @@ describe("connect", LIMIT, () => {
 
   const failures: Record<string, (response: http.ServerResponse) => void> = {
     "a dropped connection": (response) => response.destroy(),
+    "a connection that switches to another protocol": (response) => {
+      response.writeHead(101, {connection: "upgrade", upgrade: "other"});
+      response.end();
+    },
     "a missing webSocketDebuggerUrl": (response) => response.end("{\"Browser\": \"Chrome\"}"),
     "a truncated body": (response) => {
       response.writeHead(200, {"content-length": 1000});
@@ -402,8 +406,8 @@ describe("connect", LIMIT, () => {
 
   test("gives up after 30 seconds and says why", async (context) => {
     // Only the clock is faked, so that the deadline passes without us waiting for it.
-    let now = Date.now();
-    context.mock.method(Date, "now", () => now);
+    let now = performance.now();
+    context.mock.method(performance, "now", () => now);
     let requests = 0;
     const port = await serve(context, (_request, response) => {
       requests += 1;
@@ -507,6 +511,29 @@ describe("getPage with a disconnected browser", LIMIT, () => {
       await assert.rejects(getPage({...browser, ...state}, fakeWindow().window), /disconnected.*`connect`/u);
     });
   }
+});
+
+describe("getPage whilst something changes", LIMIT, () => {
+  test("rejects when the browser disconnects whilst puppeteer never answers", async () => {
+    const state = {connected: true};
+    const {browser} = fakeBrowser({_targetId: TARGET_ID, page: () => new Promise(() => {})});
+    const finding = getPage(Object.defineProperty({...browser}, "connected", {get: () => state.connected}),
+      fakeWindow().window, {timeout: 0});
+    setTimeout(() => {
+      state.connected = false;
+    }, 20);
+    await assert.rejects(finding, /disconnected/u);
+  });
+
+  test("does not time out because the time of day changed", async (context) => {
+    const {page, target} = fakeTarget(TARGET_ID);
+    const {state, window} = fakeWindow({loading: true});
+    const finding = getPage(fakeBrowser(target).browser, window);
+    context.mock.method(Date, "now", () => new Date().getTime() + 3600000);
+    await sleep(120);
+    state.loading = false;
+    assert.strictEqual(await finding, page);
+  });
 });
 
 describe("getPage called from JavaScript as in v3", LIMIT, () => {

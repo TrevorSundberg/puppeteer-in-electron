@@ -1,5 +1,6 @@
 import http from "http";
 import net from "net";
+import {performance} from "perf_hooks";
 
 type App = import("electron").App;
 type WebContents = import("electron").WebContents;
@@ -71,6 +72,9 @@ const MAX_TIMEOUT = 2 ** 31 - 1;
 
 const initializing = new WeakMap<object, Promise<void>>();
 
+/** Unlike the time of day, this does not jump when the clock is changed. */
+const now = (): number => performance.now();
+
 const delay = (ms: number): Promise<void> => new Promise((resolve) => {
   setTimeout(resolve, ms);
 });
@@ -117,17 +121,21 @@ const readWebSocketUrl = (port: string): Promise<string> => new Promise((resolve
     reject(new Error("The request timed out."));
     request.destroy();
   }, REQUEST_TIMEOUT);
-  request.on("close", () => clearTimeout(timer));
+  request.on("close", () => {
+    clearTimeout(timer);
+    // Does nothing if there was a response, but not every way to refuse one is reported as an error.
+    reject(new Error("The connection was closed."));
+  });
   request.on("error", reject);
 });
 
 const waitForWebSocketUrl = async (port: string): Promise<string> => {
-  const deadline = Date.now() + DEFAULT_TIMEOUT;
+  const deadline = now() + DEFAULT_TIMEOUT;
   for (;;) {
     try {
       return await readWebSocketUrl(port);
     } catch (error) {
-      if (Date.now() >= deadline) {
+      if (now() >= deadline) {
         throw new Error(
           `Unable to reach DevTools on port ${port}. The port may be in use by another process.`,
           {cause: error}
@@ -312,11 +320,6 @@ export const getPage = async <B extends BrowserLike>(
     throw new Error("The parameter 'window' was not passed in.");
   }
 
-  // A disconnected browser still remembers its pages, but nothing can be done with them.
-  if (!(browser.connected ?? browser.isConnected?.() ?? true)) {
-    throw new Error("The parameter 'browser' is disconnected. Call `connect` again to get a new browser.");
-  }
-
   const {
     allowBlankNavigate = true,
     backgroundThrottling,
@@ -326,17 +329,21 @@ export const getPage = async <B extends BrowserLike>(
   const contents = "webContents" in window ? window.webContents : window;
   // Timers fire at once when given more than the maximum, whereas puppeteer takes 0 to mean forever.
   const limit = timeout > 0 && timeout <= MAX_TIMEOUT ? timeout : 0;
-  const deadline = limit ? Date.now() + limit : Infinity;
+  const deadline = limit ? now() + limit : Infinity;
   let waitingFor = "the window to finish loading";
 
   const throwIfUnusable = () => {
+    // A disconnected browser still remembers its pages, but nothing can be done with them.
+    if (!(browser.connected ?? browser.isConnected?.() ?? true)) {
+      throw new Error("The parameter 'browser' is disconnected. Call `connect` again to get a new browser.");
+    }
     if (!contents || contents.isDestroyed()) {
       throw new Error("The parameter 'window' was already destroyed.");
     }
     if (contents.isCrashed()) {
       throw new Error("The page of the parameter 'window' has crashed. Reload it first.");
     }
-    if (Date.now() >= deadline) {
+    if (now() >= deadline) {
       throw new Error(`Timed out after ${timeout}ms waiting for ${waitingFor}.`);
     }
   };
@@ -396,7 +403,7 @@ export const getPage = async <B extends BrowserLike>(
   let target: any;
   try {
     target = await guard(browser.waitForTarget((test) => isTarget(test, targetId), {
-      timeout: limit && Math.max(1, deadline - Date.now())
+      timeout: limit && Math.max(1, deadline - now())
     }));
   } catch (error) {
     throw new Error(
