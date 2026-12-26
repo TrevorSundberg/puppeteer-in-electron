@@ -3,17 +3,23 @@
   "version": "3.0.5",
   "description": "Run puppeteer within an electron app.",
   "main": "./bin/index.js",
+  "types": "./bin/index.d.ts",
+  "files": [
+    "bin",
+    "index.ts",
+    "API.md"
+  ],
   "scripts": {
-    "lint": "eslint --ext .ts,.js .",
-    "build": "tsc",
-    "test": "electron ./bin/test.js && electron ./test.js",
-    "pack": "electron-packager --no-prune --overwrite --out dist . && sed -i 's/index.js/test.js/g' ./dist/puppeteer-in-electron-linux-x64/resources/app/package.json",
-    "testPack": "./dist/puppeteer-in-electron-linux-x64/puppeteer-in-electron",
-    "all": "npm run lint && npm run build && npm run test && npm run pack && npm run testPack"
+    "lint": "eslint --max-warnings 0 .",
+    "build": "tsc && tsc -p test",
+    "prepack": "tsc",
+    "test": "node --test \"bin-test/*.test.js\"",
+    "testPack": "node ./test/packaged.mjs",
+    "all": "npm run lint && npm run build && npm run test && npm run testPack && npm audit"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/TrevorSundberg/puppeteer-in-electron.git"
+    "url": "git+https://github.com/TrevorSundberg/puppeteer-in-electron.git"
   },
   "keywords": [
     "electron",
@@ -21,22 +27,15 @@
   ],
   "author": "Trevor Sundberg",
   "license": "MIT",
-  "dependencies": {
-    "@types/async-retry": "^1.4.1",
-    "@types/node-fetch": "^2.5.4",
-    "@types/puppeteer-core": "^1.9.0",
-    "@types/uuid": "^3.4.6",
-    "async-retry": "^1.3.1",
-    "get-port": "^5.1.1",
-    "uuid": "^8.3.2"
-  },
   "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "^4.26.1",
-    "@typescript-eslint/parser": "^4.26.1",
-    "electron": "^13.1.2",
-    "electron-packager": "^15.2.0",
-    "eslint": "^7.28.0",
-    "puppeteer-core": "^10.0.0",
-    "typescript": "^4.3.2"
+    "@electron/packager": "^20.3.1",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.1",
+    "@types/node": "^24.19.5",
+    "electron": "^45.8.2",
+    "eslint": "^10.17.0",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0"
   }
 }
