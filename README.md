@@ -112,14 +112,7 @@ const page = await pie.getPage(browser, window, {backgroundThrottling: false});
 ```
 
 ## Screenshots of windows that are never shown
-`page.screenshot` hangs in a window that has never been shown, even with background throttling off. If the visible area is enough, use Electron's own `capturePage`. Call it after `getPage`: straight after `loadURL` there may be nothing to capture yet, and it rejects with `UnknownVizError`.
-
-```javascript
-const image = await window.webContents.capturePage();
-fs.writeFileSync("screenshot.png", image.toPNG());
-```
-
-To use the options of puppeteer, such as `fullPage` or `clip`, subscribe to the frames of the window, which makes Chromium draw it. Wait for the first frame before you take the screenshot, otherwise it still hangs now and then.
+`page.screenshot` hangs in a window that has never been shown, even with background throttling off. Subscribe to the frames of the window, which makes Chromium draw it. Wait for the first frame before you take the screenshot, otherwise it still hangs now and then.
 
 ```javascript
 await new Promise((resolve) => window.webContents.beginFrameSubscription(false, resolve));

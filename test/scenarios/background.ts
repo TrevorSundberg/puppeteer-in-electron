@@ -44,7 +44,7 @@ void scenario(async (check) => {
     assert.strictEqual(window.webContents.getBackgroundThrottling(), false);
   });
 
-  await check("takes screenshots of a window that is never shown, using a frame subscription", async () => {
+  await check("takes screenshots of a window that is never shown", async () => {
     const window = createWindow();
     await window.loadURL(html("<body style='background: rgb(255, 0, 0); height: 3000px'></body>"));
     const page = await pie.getPage(browser, window);
@@ -58,12 +58,5 @@ void scenario(async (check) => {
     assert.deepStrictEqual(firstPixel(visible), [255, 0, 0]);
     assert.deepStrictEqual(firstPixel(full), [255, 0, 0]);
     assert.ok(full.getSize().height >= 3000);
-  });
-
-  await check("takes a screenshot of a window that is never shown, using electron", async () => {
-    const window = createWindow();
-    const page = await pie.getPage(browser, window);
-    await page.goto(html("<body style='background: rgb(0, 255, 0)'></body>"));
-    assert.deepStrictEqual(firstPixel(await window.webContents.capturePage()), [0, 255, 0]);
   });
 });

@@ -26,9 +26,13 @@ const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
 export const createWindow = (options: Electron.BrowserWindowConstructorOptions = {}): BrowserWindow =>
   new BrowserWindow({show: false, ...options});
 
-/** Counts as shown for Chromium, but is transparent, off the screen, and does not take the focus. */
+/**
+ * Counts as shown for Chromium, but is transparent, off the screen, and does not take the focus.
+ * On CI nobody is disturbed by a normal window, and Linux does not draw one that is off the screen.
+ */
 export const createUnseenWindow = (): BrowserWindow => {
-  const window = createWindow({focusable: false, opacity: 0, skipTaskbar: true, x: -10000, y: -10000});
+  const window = createWindow(process.env.CI ? {} :
+    {focusable: false, opacity: 0, skipTaskbar: true, x: -10000, y: -10000});
   window.showInactive();
   return window;
 };
