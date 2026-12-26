@@ -1,17 +1,18 @@
 {
   "compilerOptions": {
     "esModuleInterop": true,
-    "target":"es2018",
-    "module": "commonjs",
-    "noImplicitAny": true,
+    "target": "es2020",
+    "lib": ["es2022", "dom"],
+    "module": "node20",
+    "types": ["node"],
+    "strict": true,
     "removeComments": false,
-    "preserveConstEnums": true,
     "sourceMap": true,
     "declaration": true,
+    "rootDir": ".",
     "outDir": "bin"
   },
   "files": [
-    "index.ts",
-    "test.ts"
+    "index.ts"
   ]
 }
