@@ -22,8 +22,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
-      # Linux runners have no display.
-      WITH_DISPLAY: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run -a' || '' }}
+      # Linux runners have no display, and windows can only be minimized by a window manager.
+      WITH_DISPLAY: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run -a sh -c ''openbox & exec "$@"'' sh' || '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends openbox
       - run: npm ci
       # Electron no longer downloads its binary when it is installed, so do it before the tests are timed.
       - run: npx --no install-electron
